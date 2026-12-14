@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Image Rework Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<style>
+:root{--bg:#0c0c10;--panel:#14141b;--panel2:#1a1a23;--line:#272733;--text:#ececf1;--muted:#8a8a9a;--dim:#5d5d6c;--orange:#ff7a3d;--teal:#2dd4bf;--purple:#a78bfa;--red:#f87171;--mono:'JetBrains Mono',ui-monospace,monospace;--sans:'Space Grotesk',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1100px 600px at 85% -10%,#2a1408 0,transparent 60%),var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+.kicker{font:600 11px var(--mono);letter-spacing:.12em;color:var(--orange);text-transform:uppercase}
+.kicker::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--orange);margin-right:8px;vertical-align:middle}
+h1{font-size:34px;margin:6px 0 8px;font-weight:700;letter-spacing:-.01em} h1 span{color:var(--orange)}
+.lede{color:var(--muted);max-width:520px;line-height:1.55;font-size:14px;margin:0}
+.head{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 14px;font:12px var(--mono);color:var(--muted)} .pill b{color:var(--text)} .sep{color:var(--dim);margin:0 8px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:22px 0 4px}
+.box{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:6px 10px;display:flex;align-items:center;gap:10px;font:12px var(--mono);color:var(--muted)} .box b{color:var(--text)}
+select,input{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:7px 10px;font:13px var(--sans);outline:none;min-width:0;width:100%}
+select:focus,input:focus{border-color:var(--orange)}
+#range{width:auto;min-width:170px;font-weight:600}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:7px 10px;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--orange)}
+.link{color:var(--muted);text-decoration:underline;cursor:pointer;font:11px var(--mono)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 8px var(--teal);flex:none} .dot.err{background:var(--red);box-shadow:0 0 8px var(--red)} .dot.load{background:var(--orange);box-shadow:0 0 8px var(--orange)}
+.note{font:10px var(--mono);color:var(--dim);letter-spacing:.06em;text-transform:uppercase;margin:8px 0 0;min-height:12px}
+.tabs{display:inline-flex;gap:4px;border:1px solid var(--line);border-radius:10px;padding:4px;background:var(--panel);margin:14px 0 18px}
+.tab{padding:8px 16px;border-radius:7px;font:12px var(--mono);letter-spacing:.06em;color:var(--muted);cursor:pointer;border:1px solid transparent;text-transform:uppercase;background:none}
+.tab.on{background:var(--panel2);border-color:var(--line);color:var(--text)}
+.badge{background:#3a1a12;color:var(--orange);border-radius:4px;padding:1px 5px;font-size:10px;margin-left:6px}
+.filters{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:14px;display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.f{display:flex;flex-direction:column;gap:6px;flex:1;min-width:140px} .f label{font:10px var(--mono);letter-spacing:.1em;color:var(--dim);text-transform:uppercase}
+.count{margin-left:auto;font:12px var(--mono);color:var(--muted);padding-bottom:8px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0 10px}
+.kpi{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:18px;border-left:3px solid var(--c)}
+.kpi .l{font:10px var(--mono);letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+.kpi .v{font-size:30px;font-weight:700;margin:8px 0 4px} .kpi .s{font-size:12px;color:var(--muted)} .kpi select{margin:10px 0 8px;font-weight:600}
+h2{font-size:17px;margin:0} .sec{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:28px 0 12px} .sec .hint{font:10px var(--mono);color:var(--dim);letter-spacing:.1em;text-transform:uppercase;text-align:right}
+.card{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:18px}
+.card h3{margin:0;font-size:14px} .card .sub{color:var(--muted);font-size:12px;margin:3px 0 14px}
+.two{display:grid;grid-template-columns:3fr 2fr;gap:14px}
+.empty{font:11px var(--mono);color:var(--dim);letter-spacing:.1em;text-transform:uppercase;text-align:center;padding:40px 0}
+.rbar{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:5px 10px;align-items:center;padding:7px 8px;border-radius:6px;cursor:pointer}
+.rbar:hover,.rbar.sel{background:var(--panel2)}
+.rbar .n{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .rbar .c{font:12px var(--mono);text-align:right;color:var(--muted)}
+.track{grid-column:1/-1;height:6px;background:#22222c;border-radius:3px;overflow:hidden} .track i{display:block;height:100%;background:var(--orange);border-radius:3px}
+.who-box{margin-top:12px;border-top:1px solid var(--line);padding-top:12px} .who-box h4{margin:0 0 8px;font:10px var(--mono);letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+table{width:100%;border-collapse:collapse;font-size:13px} th{text-align:left;font:10px var(--mono);letter-spacing:.1em;color:var(--dim);text-transform:uppercase;padding:10px;border-bottom:1px solid var(--line);font-weight:400}
+td{padding:10px;border-bottom:1px solid #1e1e27;vertical-align:top} tr.row{cursor:pointer} tr.row:hover td,tr.row.open td{background:var(--panel2)} td.num,th.num{font-family:var(--mono);text-align:right}
+.share{width:120px} .share .track{margin-top:6px}
+.detail td{background:#101016;padding:14px} .detail h4{margin:0 0 8px;font:10px var(--mono);letter-spacing:.1em;color:var(--muted);text-transform:uppercase} .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:11px var(--mono);border:1px solid var(--line);border-radius:5px;padding:3px 7px;color:var(--muted)} .chip b{color:var(--text);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.rec{border:1px solid var(--line);background:var(--panel);border-radius:12px;overflow:hidden;cursor:pointer;transition:border-color .15s}
+.rec:hover{border-color:#44444f}
+.pair{display:grid;grid-template-columns:1fr 1fr;aspect-ratio:2.6/1;background:#0a0a0d}
+.pair div{position:relative;overflow:hidden;background:#101014}
+.pair img{width:100%;height:100%;object-fit:cover;display:block}
+.tag{position:absolute;top:8px;left:8px;font:600 10px var(--mono);letter-spacing:.08em;padding:3px 6px;border-radius:4px;background:rgba(20,20,27,.85);color:var(--muted)} .tag.ai{color:var(--teal)}
+.meta{padding:12px 14px}
+.tags{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
+.t{font:600 10px var(--mono);letter-spacing:.06em;padding:3px 7px;border-radius:4px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%} .t.a{background:#2c160d;color:var(--orange)} .t.r{background:#2c1216;color:var(--red)}
+.ent{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .who{font:11px var(--mono);color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.more{display:block;margin:22px auto}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;padding:20px;z-index:10} .modal.on{display:flex}
+.mbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:1100px;width:100%;max-height:92vh;overflow:auto;padding:18px}
+.mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.mimgs{display:grid;grid-template-columns:1fr 1fr;gap:10px} .mimgs figure{margin:0} .mimgs img{width:100%;border-radius:8px;background:#0a0a0d;min-height:120px}
+figcaption{font:10px var(--mono);color:var(--muted);margin:0 0 6px;letter-spacing:.08em;display:flex;justify-content:space-between} figcaption a{color:var(--muted)}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:8px 12px;font-size:13px;margin-top:14px;word-break:break-word} .kv span:nth-child(odd){font:10px var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.1em;padding-top:2px}
+.hide{display:none!important}
+@media(max-width:900px){.kpis{grid-template-columns:1fr 1fr}.two,.dgrid{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.grid,.kpis,.mimgs{grid-template-columns:1fr}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <div>
+      <div class="kicker">Send-on-Editing / QC report</div>
+      <h1>Image Rework <span>Intelligence</span></h1>
+      <p class="lede">Tracks every image sent back for rework by editors, broken down by user, enterprise and reject reason, live-synced from the Send-on-Editing Google Sheet, with a side-by-side input / output viewer for every record.</p>
+    </div>
+    <div class="pill">Data set <b id="dsRows">0</b> rows<span class="sep">|</span><b id="dsEditors">0</b> editors<span class="sep">|</span><b id="dsCats">0</b> categories</div>
+  </header>
+
+  <div class="bar">
+    <select id="range" aria-label="Date range">
+      <option value="1">Today</option>
+      <option value="7" selected>Last 7 days</option>
+      <option value="14">Last 14 days</option>
+      <option value="30">Last 30 days</option>
+      <option value="0">All data</option>
+    </select>
+    <div class="box">
+      <span class="dot load" id="dot"></span><span id="status">Loading…</span>
+      <button class="btn" id="refresh">⟳ Refresh</button>
+      <label class="link">or upload CSV<input type="file" id="csv" accept=".csv" class="hide"></label>
+    </div>
+    <div class="box">⚡ Avg image load <b id="avgLoad">–</b> <button class="btn" id="thumbs">Thumbnails: on</button></div>
+  </div>
+  <p class="note" id="loadNote"></p>
+
+  <nav class="tabs">
+    <button class="tab on" data-tab="ov">01 · Overview</button>
+    <button class="tab" data-tab="rv">02 · Record viewer <span class="badge" id="rvBadge">0</span></button>
+  </nav>
+
+  <!-- ───────── OVERVIEW ───────── -->
+  <section id="ov">
+    <div class="filters">
+      <div class="f"><label>Enterprise</label><input id="ovEnt" list="entList" placeholder="All enterprises"></div>
+      <div class="f"><label>Rejected by</label><select id="ovBy"></select></div>
+      <div class="f"><label>Action</label><select id="ovAct"></select></div>
+      <button class="btn" id="ovClear">Clear filters</button>
+      <span class="count" id="ovCount">0 records</span>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi" style="--c:var(--orange)"><div class="l">Total rework requests</div><div class="v" id="kTotal">0</div><div class="s">in selected filters</div></div>
+      <div class="kpi" style="--c:var(--teal)"><div class="l">Editors reporting</div><div class="v" id="kUsers">0</div><div class="s">unique users logged</div></div>
+      <div class="kpi" style="--c:var(--purple)"><div class="l">Enterprises involved</div><div class="v" id="kEnts">0</div><div class="s">distinct accounts affected</div></div>
+      <div class="kpi" style="--c:var(--red)"><div class="l">Filter by category</div><select id="ovCat"></select><div class="s" id="kTop">Top: –</div></div>
+    </div>
+
+    <div class="sec"><h2>Rework trend</h2><span class="hint">Daily volume</span></div>
+    <div class="card"><div style="height:220px"><canvas id="trend"></canvas></div><div class="empty hide" id="trendEmpty">No data for this filter combination</div></div>
+
+    <div class="sec"><h2>Rework categories</h2><span class="hint">Click a reason to see every editor behind it</span></div>
+    <div class="two">
+      <div class="card"><h3>Top rework reasons</h3><div class="sub">Volume of images sent back, grouped by QC reject comment</div><div id="reasons"></div><div id="reasonWho"></div></div>
+      <div class="card"><h3>Action split</h3><div class="sub">How the rework was logged</div><div style="height:260px"><canvas id="actions"></canvas></div></div>
+    </div>
+
+    <div class="sec"><h2>Editor-wise breakdown</h2><span class="hint">Click a row to see enterprise + reason detail for that editor</span></div>
+    <div class="card" style="padding:6px 8px">
+      <table><thead><tr><th>Editor</th><th class="num">Requests</th><th class="num">Enterprises</th><th>Top reason</th><th>Share</th></tr></thead><tbody id="editors"></tbody></table>
+    </div>
+  </section>
+
+  <!-- ───────── RECORD VIEWER ───────── -->
+  <section id="rv" class="hide">
+    <div class="filters">
+      <div class="f"><label>Enterprise</label><input id="rvEnt" list="entList" placeholder="All enterprises"></div>
+      <div class="f"><label>Rejected by</label><select id="rvBy"></select></div>
+      <div class="f"><label>Category</label><select id="rvCat"></select></div>
+      <div class="f"><label>Action</label><select id="rvAct"></select></div>
+      <div class="f"><label>Sort by</label><select id="rvSort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="ent">Enterprise A–Z</option><option value="by">Editor A–Z</option></select></div>
+      <div class="f"><label>Search</label><input id="rvQ" placeholder="Search enterprise, email, comment"></div>
+      <button class="btn" id="rvClear">Clear filters</button>
+      <span class="count" id="rvCount">0 records</span>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="empty hide" id="gridEmpty">No records for this filter combination</div>
+    <button class="btn more hide" id="more">Load more</button>
+  </section>
+</div>
+
+<datalist id="entList"></datalist>
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+
+<script>
+/* ═══════════ CONFIG: the only part you need to edit ═══════════ */
+const CONFIG = {
+  DATA_URL: '',   // your Apps Script Web App URL, ending in /exec
+  KEY: '',        // same value as ACCESS_TOKEN in Code.gs (leave '' if unused)
+  PAGE: 60,       // cards per "Load more"
+  thumb: u => u,  // e.g. u => u + '?w=480' if your image CDN supports resizing
+};
+/* ═════════════════════════════════════════════════════════════ */
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n.toLocaleString('en-US');
+const inc = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+const ranked = m => [...m.entries()].sort((a, b) => b[1] - a[1]);
+const DAY = 864e5;
+
+let DATA = [], REC = [], shown = 0;
+const S = {
+  days: 7, tab: 'ov', thumbs: true, reason: null, editor: null,
+  ov: { ent: '', by: '', act: '', cat: '' },
+  rv: { ent: '', by: '', cat: '', act: '', sort: 'new', q: '' },
+};
+
+/* ───────── loading ───────── */
+function setStatus(kind, html) { $('#dot').className = 'dot ' + kind; $('#status').innerHTML = html; }
+
+async function load() {
+  setStatus('load', 'Loading…');
+  const demo = new URLSearchParams(location.search).has('demo') || !CONFIG.DATA_URL;
+  try {
+    if (demo) { ingest(demoData()); setStatus('', 'Demo data: set <b>DATA_URL</b> in index.html'); return; }
+    const url = CONFIG.DATA_URL + (CONFIG.DATA_URL.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(CONFIG.KEY) + '&_=' + Date.now();
+    const res = await fetch(url);
+    const text = await res.text();
+    let j;
+    try { j = JSON.parse(text); } catch { throw new Error('Not JSON. Is the Web App access set to "Anyone"?'); }
+    if (j.error) throw new Error(j.error);
+    ingest(decode(j));
+    const d = new Date(j.synced);
+    setStatus('', 'Synced <b>' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) + ' · ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '</b>');
+  } catch (e) {
+    console.error(e);
+    setStatus('err', 'Load failed: ' + esc(e.message));
+  }
+}
+
+function decode(j) {
+  const d = j.d, url = (p, f) => p < 0 ? '' : d.p[p] + f;
+  return j.r.map(r => ({ t: r[0] * 1000, c: d.c[r[1]] ?? '', u: d.u[r[2]] ?? '', e: d.e[r[3]] ?? '', a: d.a[r[4]] ?? '', inp: url(r[5], r[6]), out: url(r[7], r[8]) }));
+}
+
+function parseTs(s) {
+  if (!s) return NaN;
+  s = String(s).trim();
+  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(s)) return Date.parse(s.replace(' ', 'T') + 'Z');
+  return Date.parse(s);
+}
+function fromRaw(o) {
+  const n = {};
+  for (const k in o) n[k.toLowerCase().trim().replace(/[^a-z0-9]+/g, '_')] = o[k];
+  return { t: parseTs(n.created_on), c: String(n.rejected_comment || '').trim(), u: n.rejected_by || '', e: n.enterprise_name || '', a: n.image_action || '', inp: n.input_image_hres_url || '', out: n.output_image_hres_url || '' };
+}
+
+function ingest(rows) {
+  DATA = rows.filter(r => !isNaN(r.t)).sort((a, b) => b.t - a.t);
+  const eds = new Map(), acts = new Map(), cats = new Map(), ents = new Set();
+  for (const r of DATA) { inc(eds, r.u); inc(acts, r.a); inc(cats, r.c); if (r.e) ents.add(r.e); }
+  const opts = (all, m, byName) => '<option value="">' + all + '</option>' +
+    (byName ? [...m.keys()].sort() : ranked(m).map(x => x[0])).map(k => '<option value="' + esc(k) + '">' + esc(k || '(blank)') + '</option>').join('');
+  $('#ovBy').innerHTML = $('#rvBy').innerHTML = opts('All editors', eds, true);
+  $('#ovAct').innerHTML = $('#rvAct').innerHTML = opts('All actions', acts);
+  $('#ovCat').innerHTML = $('#rvCat').innerHTML = opts('All categories', cats);
+  $('#entList').innerHTML = [...ents].sort().map(e => '<option value="' + esc(e) + '">').join('');
+  $('#dsRows').textContent = fmt(DATA.length);
+  $('#dsEditors').textContent = fmt(eds.size);
+  $('#dsCats').textContent = fmt(cats.size);
+  syncInputs();
+  render();
+}
+
+/* ───────── filtering ───────── */
+function inRange() {
+  if (!S.days) return DATA;
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  const cut = d.getTime() - (S.days - 1) * DAY;
+  return DATA.filter(r => r.t >= cut);
+}
+const match = (r, f) => (!f.ent || r.e.toLowerCase().includes(f.ent.toLowerCase())) && (!f.by || r.u === f.by) && (!f.act || r.a === f.act) && (!f.cat || r.c === f.cat);
+const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const when = t => new Date(t).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+
+function render() {
+  const base = inRange();
+  $('#rvBadge').textContent = fmt(base.length);
+  if (S.tab === 'ov') renderOverview(base); else renderRecords(base);
+}
+
+/* ───────── overview ───────── */
+let trendChart, actionChart;
+const gridColor = '#22222c', tick = { color: '#6b6b7a', font: { family: 'JetBrains Mono', size: 10 } };
+
+function renderOverview(base) {
+  const rows = base.filter(r => match(r, S.ov));
+  $('#ovCount').textContent = fmt(rows.length) + ' records';
+  const users = new Set(), ents = new Set(), byC = new Map(), byA = new Map(), byD = new Map(), byU = new Map();
+  for (const r of rows) {
+    users.add(r.u); if (r.e) ents.add(r.e);
+    inc(byC, r.c); inc(byA, r.a || '(blank)'); inc(byD, dayKey(r.t));
+    let u = byU.get(r.u); if (!u) byU.set(r.u, u = { n: 0, ents: new Map(), reasons: new Map() });
+    u.n++; inc(u.ents, r.e || '(none)'); inc(u.reasons, r.c);
+  }
+  $('#kTotal').textContent = fmt(rows.length);
+  $('#kUsers').textContent = fmt(users.size);
+  $('#kEnts').textContent = fmt(ents.size);
+  const tc = ranked(byC);
+  $('#kTop').textContent = tc.length ? 'Top: ' + tc[0][0] + ' · ' + fmt(tc[0][1]) : 'Top: –';
+
+  // trend: every day in range, zero-filled
+  const days = [];
+  if (rows.length) {
+    const start = new Date(S.days ? Date.now() - (S.days - 1) * DAY : rows[rows.length - 1].t); start.setHours(0, 0, 0, 0);
+    for (let t = start.getTime(); t <= Date.now(); t += DAY) days.push(dayKey(t));
+  }
+  $('#trendEmpty').classList.toggle('hide', rows.length > 0);
+  $('#trend').parentElement.classList.toggle('hide', !rows.length);
+  const labels = days.map(k => new Date(k + 'T00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+  const vals = days.map(k => byD.get(k) || 0);
+  if (!window.Chart) { /* Chart.js CDN blocked: skip charts, rest still works */ }
+  else if (!trendChart) {
+    trendChart = new Chart($('#trend'), {
+      type: 'line',
+      data: { labels, datasets: [{ data: vals, borderColor: '#ff7a3d', backgroundColor: 'rgba(255,122,61,.12)', fill: true, tension: .3, pointRadius: 2, borderWidth: 2 }] },
+      options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { color: gridColor }, ticks: tick }, y: { beginAtZero: true, grid: { color: gridColor }, ticks: tick } } },
+    });
+  } else { trendChart.data.labels = labels; trendChart.data.datasets[0].data = vals; trendChart.update(); }
+
+  // reasons
+  const max = tc.length ? tc[0][1] : 1;
+  $('#reasons').innerHTML = tc.length ? tc.slice(0, 15).map(([k, n]) =>
+    '<div class="rbar' + (S.reason === k ? ' sel' : '') + '" data-reason="' + esc(k) + '"><span class="n" title="' + esc(k) + '">' + esc(k || '(blank)') + '</span><span class="c">' + fmt(n) + '</span><span class="track"><i style="width:' + (n / max * 100).toFixed(1) + '%"></i></span></div>').join('')
+    : '<div class="empty">No data</div>';
+  if (S.reason !== null && byC.has(S.reason)) {
+    const who = new Map(); rows.forEach(r => { if (r.c === S.reason) inc(who, r.u); });
+    $('#reasonWho').innerHTML = '<div class="who-box"><h4>Editors behind "' + esc(S.reason) + '"</h4><div class="chips">' + ranked(who).map(([u, n]) => '<span class="chip">' + esc(u) + ' <b>' + fmt(n) + '</b></span>').join('') + '</div></div>';
+  } else $('#reasonWho').innerHTML = '';
+
+  // action split
+  const ta = ranked(byA), pal = ['#ff7a3d', '#2dd4bf', '#a78bfa', '#f87171', '#facc15', '#60a5fa', '#94a3b8'];
+  const aLabels = ta.map(x => x[0]), aVals = ta.map(x => x[1]);
+  if (!window.Chart) { /* skip */ }
+  else if (!actionChart) {
+    actionChart = new Chart($('#actions'), {
+      type: 'doughnut',
+      data: { labels: aLabels, datasets: [{ data: aVals, backgroundColor: pal, borderColor: '#14141b', borderWidth: 3 }] },
+      options: { maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom', labels: { color: '#b4b4c2', font: { family: 'JetBrains Mono', size: 11 }, boxWidth: 10 } } } },
+    });
+  } else { actionChart.data.labels = aLabels; actionChart.data.datasets[0].data = aVals; actionChart.update(); }
+
+  // editors table
+  const eds = [...byU.entries()].sort((a, b) => b[1].n - a[1].n), emax = eds.length ? eds[0][1].n : 1;
+  $('#editors').innerHTML = eds.length ? eds.map(([u, d]) => {
+    const tr = ranked(d.reasons), open = S.editor === u;
+    let h = '<tr class="row' + (open ? ' open' : '') + '" data-editor="' + esc(u) + '"><td>' + esc(u || '(unknown)') + '</td><td class="num">' + fmt(d.n) + '</td><td class="num">' + fmt(d.ents.size) + '</td><td>' + esc(tr[0][0]) + '</td><td class="share"><span style="font:11px var(--mono);color:var(--muted)">' + (d.n / rows.length * 100).toFixed(1) + '%</span><div class="track"><i style="width:' + (d.n / emax * 100).toFixed(1) + '%"></i></div></td></tr>';
+    if (open) {
+      const chips = m => ranked(m).slice(0, 20).map(([k, n]) => '<span class="chip">' + esc(k) + ' <b>' + fmt(n) + '</b></span>').join('');
+      h += '<tr class="detail"><td colspan="5"><div class="dgrid"><div><h4>Enterprises</h4><div class="chips">' + chips(d.ents) + '</div></div><div><h4>Reasons</h4><div class="chips">' + chips(d.reasons) + '</div></div></div></td></tr>';
+    }
+    return h;
+  }).join('') : '<tr><td colspan="5" class="empty">No data for this filter combination</td></tr>';
+}
+
+/* ───────── record viewer ───────── */
+function renderRecords(base) {
+  const f = S.rv, q = f.q.toLowerCase();
+  REC = base.filter(r => match(r, f) && (!q || (r.e + ' ' + r.u + ' ' + r.c + ' ' + r.a).toLowerCase().includes(q)));
+  const cmp = { new: (a, b) => b.t - a.t, old: (a, b) => a.t - b.t, ent: (a, b) => a.e.localeCompare(b.e) || b.t - a.t, by: (a, b) => a.u.localeCompare(b.u) || b.t - a.t }[f.sort];
+  REC.sort(cmp);
+  $('#rvCount').textContent = fmt(REC.length) + ' records';
+  $('#grid').innerHTML = ''; shown = 0;
+  $('#gridEmpty').classList.toggle('hide', REC.length > 0);
+  more();
+}
+function more() {
+  const next = REC.slice(shown, shown + CONFIG.PAGE);
+  $('#grid').insertAdjacentHTML('beforeend', next.map((r, i) => card(r, shown + i)).join(''));
+  shown += next.length;
+  $('#more').classList.toggle('hide', shown >= REC.length);
+  $('#more').textContent = 'Load more (' + fmt(REC.length - shown) + ' left)';
+}
+function card(r, i) {
+  const img = (u, label, ai) => '<div><span class="tag' + (ai ? ' ai' : '') + '">' + label + '</span>' + (u ? '<img loading="lazy" decoding="async" src="' + esc(CONFIG.thumb(u)) + '" alt="" onerror="this.style.opacity=.1">' : '') + '</div>';
+  return '<article class="rec" data-i="' + i + '">' +
+    (S.thumbs ? '<div class="pair">' + img(r.inp, 'INPUT') + img(r.out, 'AI OUTPUT', true) + '</div>' : '') +
+    '<div class="meta"><div class="tags"><span class="t a">' + esc(r.a || '—') + '</span><span class="t r" title="' + esc(r.c) + '">' + esc(r.c) + '</span></div>' +
+    '<div class="ent">' + esc(r.e || '(no enterprise)') + '</div><div class="who">' + esc(r.u) + ' · ' + when(r.t) + '</div></div></article>';
+}
+function openModal(r) {
+  const fig = (u, label) => '<figure><figcaption><span>' + label + '</span>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">open ↗</a>' : '') + '</figcaption>' + (u ? '<img src="' + esc(u) + '" alt="">' : '<div class="empty">No image</div>') + '</figure>';
+  $('#mbox').innerHTML = '<div class="mhead"><h2>' + esc(r.e || '(no enterprise)') + '</h2><button class="btn" id="mclose">Close ✕</button></div>' +
+    '<div class="mimgs">' + fig(r.inp, 'INPUT') + fig(r.out, 'AI OUTPUT') + '</div>' +
+    '<div class="kv"><span>Reject reason</span><span>' + esc(r.c) + '</span><span>Rejected by</span><span>' + esc(r.u) + '</span><span>Action</span><span>' + esc(r.a) + '</span><span>Created on</span><span>' + when(r.t) + '</span></div>';
+  $('#modal').classList.add('on');
+}
+const closeModal = () => $('#modal').classList.remove('on');
+
+/* ───────── image load timing (Resource Timing API) ───────── */
+const loads = [];
+new PerformanceObserver(list => {
+  for (const e of list.getEntries()) if (e.initiatorType === 'img') { loads.push(e.duration); if (loads.length > 30) loads.shift(); }
+  if (!loads.length) return;
+  const avg = loads.reduce((a, b) => a + b, 0) / loads.length;
+  $('#avgLoad').textContent = Math.round(avg) + 'ms';
+  $('#loadNote').textContent = 'Based on the last ' + loads.length + ' images · slowest ' + Math.round(Math.max(...loads)) + 'ms · high numbers mean the image host itself is slow to respond';
+}).observe({ type: 'resource', buffered: true });
+
+/* ───────── events ───────── */
+function syncInputs() {
+  for (const p of ['ov', 'rv']) for (const k of ['ent', 'by', 'act', 'cat']) { const el = $('#' + p + k[0].toUpperCase() + k.slice(1)); if (el) el.value = S[p][k]; }
+  $('#rvSort').value = S.rv.sort; $('#rvQ').value = S.rv.q;
+}
+let deb;
+const bind = (id, obj, key, wait) => $(id).addEventListener(wait ? 'input' : 'change', e => {
+  obj[key] = e.target.value; clearTimeout(deb);
+  deb = setTimeout(() => { if (key !== 'q' && obj === S.ov) S.editor = null; render(); }, wait || 0);
+});
+bind('#ovEnt', S.ov, 'ent', 250); bind('#ovBy', S.ov, 'by'); bind('#ovAct', S.ov, 'act'); bind('#ovCat', S.ov, 'cat');
+bind('#rvEnt', S.rv, 'ent', 250); bind('#rvBy', S.rv, 'by'); bind('#rvCat', S.rv, 'cat'); bind('#rvAct', S.rv, 'act'); bind('#rvSort', S.rv, 'sort'); bind('#rvQ', S.rv, 'q', 250);
+$('#ovClear').onclick = () => { Object.assign(S.ov, { ent: '', by: '', act: '', cat: '' }); S.reason = S.editor = null; syncInputs(); render(); };
+$('#rvClear').onclick = () => { Object.assign(S.rv, { ent: '', by: '', cat: '', act: '', sort: 'new', q: '' }); syncInputs(); render(); };
+$('#range').onchange = e => { S.days = +e.target.value; render(); };
+$('#refresh').onclick = load;
+$('#thumbs').onclick = () => { S.thumbs = !S.thumbs; $('#thumbs').textContent = 'Thumbnails: ' + (S.thumbs ? 'on' : 'off'); if (S.tab === 'rv') render(); };
+$('#csv').onchange = e => {
+  const file = e.target.files[0]; if (!file) return;
+  setStatus('load', 'Parsing ' + esc(file.name) + '…');
+  Papa.parse(file, { header: true, skipEmptyLines: true, complete: res => { ingest(res.data.map(fromRaw)); setStatus('', 'From CSV <b>' + esc(file.name) + '</b>'); } });
+  e.target.value = '';
+};
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+  S.tab = b.dataset.tab;
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
+  $('#ov').classList.toggle('hide', S.tab !== 'ov'); $('#rv').classList.toggle('hide', S.tab !== 'rv');
+  render();
+});
+$('#reasons').onclick = e => { const el = e.target.closest('[data-reason]'); if (!el) return; S.reason = S.reason === el.dataset.reason ? null : el.dataset.reason; render(); };
+$('#editors').onclick = e => { const el = e.target.closest('tr.row'); if (!el) return; S.editor = S.editor === el.dataset.editor ? null : el.dataset.editor; render(); };
+$('#grid').onclick = e => { const el = e.target.closest('.rec'); if (el) openModal(REC[+el.dataset.i]); };
+$('#more').onclick = more;
+$('#modal').onclick = e => { if (e.target.id === 'modal' || e.target.id === 'mclose') closeModal(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+/* ───────── demo data (used when DATA_URL is empty or ?demo is in the URL) ───────── */
+function demoData() {
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() ** 1.6 * a.length)];
+  const reasons = ['ROI_CHANGES', 'MASK CORRECTION', 'Shadow missing', 'Background not clean', 'Wrong crop', 'Number plate not blurred', 'Reflection issue', 'Tyre not visible', 'Color mismatch', 'Window tint wrong'];
+  const eds = ['asha.k', 'vikram.r', 'neha.p', 'rohit.m', 'sana.q', 'dev.t', 'ira.b', 'kabir.s'].map(n => n + '@example.com');
+  const ents = ['Northwind Motors', 'Riverside Auto Group', 'Summit Car Co.', 'Bluebird Dealers', 'Lakeside Autos', 'Metro Wheels', 'Highline Motors'];
+  const acts = ['qc_editingtool', 'send_on_editing', 'reshoot'];
+  const out = [], now = Date.now();
+  for (let i = 0; i < 2400; i++) {
+    const seed = 'rw' + (i % 300);
+    out.push({ t: now - rnd() ** 1.3 * 30 * DAY, c: pick(reasons), u: pick(eds), e: pick(ents), a: pick(acts), inp: 'https://picsum.photos/seed/' + seed + '/480/360', out: 'https://picsum.photos/seed/' + seed + '/480/360?grayscale' });
+  }
+  return out;
+}
+
+load();
+</script>
+</body>
+</html>
